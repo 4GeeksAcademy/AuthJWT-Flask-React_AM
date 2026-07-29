@@ -20,3 +20,36 @@ def handle_hello():
     }
 
     return jsonify(response_body), 200
+
+@api.route('/signup', methods=['POST'])
+def signup():
+
+    body = request.get_json()
+
+    email = body.get("email")
+    password = body.get("password")
+
+    if not email or not password:
+        return jsonify({
+            "message": "Email and password are required"
+        }), 400
+
+    user = User.query.filter_by(email=email).first()
+
+    if user:
+        return jsonify({
+            "message": "User already exists"
+        }), 409
+
+    new_user = User(
+        email=email,
+        password=password,
+        is_active=True
+    )
+
+    db.session.add(new_user)
+    db.session.commit()
+
+    return jsonify({
+        "message": "User created successfully"
+    }), 201

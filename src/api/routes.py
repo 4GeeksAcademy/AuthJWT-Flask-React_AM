@@ -1,36 +1,27 @@
 """
 This module takes care of starting the API Server, Loading the DB and Adding the endpoints
 """
+from flask import request, jsonify, Blueprint
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
-from flask import Flask, request, jsonify, url_for, Blueprint
-from api.models import db, User
-from api.utils import generate_sitemap, APIException
 from flask_cors import CORS
 
+from api.models import db, User
 api = Blueprint('api', __name__)
 
 # Allow CORS requests to this API
 CORS(api)
 
 
-@api.route('/hello', methods=['POST', 'GET'])
-def handle_hello():
-
-    response_body = {
-        "message": "Hello! I'm a message that came from the backend, check the network tab on the google inspector and you will see the GET request"
-    }
-
-    return jsonify(response_body), 200
-
-
 @api.route('/signup', methods=['POST'])
 def signup():
 
+# Obtiene los datos enviados desde el frontend.
     body = request.get_json()
 
     email = body.get("email")
     password = body.get("password")
 
+# Verifica que ambos campos hayan sido enviados.
     if not email or not password:
         return jsonify({
             "message": "Email and password are required"
@@ -38,17 +29,20 @@ def signup():
 
     user = User.query.filter_by(email=email).first()
 
+# Comprueba si ya existe un usuario con ese correo.
     if user:
         return jsonify({
             "message": "User already exists"
         }), 409
 
+# Crea el nuevo usuario.
     new_user = User(
         email=email,
         password=password,
         is_active=True
     )
 
+# Guarda el usuario en la base de datos.
     db.session.add(new_user)
     db.session.commit()
 
@@ -64,7 +58,7 @@ def login():
 
     email = body.get("email")
     password = body.get("password")
-
+# Busca un usuario con las credenciales recibidas.
     user = User.query.filter_by(
         email=email,
         password=password
@@ -75,6 +69,7 @@ def login():
             "message": "Invalid email or password"
         }), 401
 
+# Genera un JWT para el usuario autenticado.
     access_token = create_access_token(identity=str(user.id))
 
     return jsonify({
@@ -86,9 +81,11 @@ def login():
 @jwt_required()
 def private():
 
+    # Obtiene el identificador del usuario desde el JWT.
     user_id = int(get_jwt_identity())
 
-    user = User.query.get(user_id)
+    # Recupera el usuario autenticado desde la base de datos.
+    user = db.session.get(User, user_id)
 
     return jsonify({
         "message": f"Welcome {user.email}",

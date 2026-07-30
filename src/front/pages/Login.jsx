@@ -1,16 +1,18 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export const Login = () => {
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const navigate = useNavigate();
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         try {
-            const backendUrl = import.meta.env.VITE_BACKEND_URL;
-
+            // Envía las credenciales al backend para iniciar sesión.
             const response = await fetch(backendUrl + "/api/login", {
                 method: "POST",
                 headers: {
@@ -25,14 +27,14 @@ export const Login = () => {
             const data = await response.json();
 
             if (!response.ok) {
-                console.log(data.message);
+                console.error(data.message);
                 return;
             }
 
             sessionStorage.setItem("token", data.token);
 
-            console.log("Token guardado");
-
+            navigate("/private");
+            // Captura errores durante la petición al backend.
         } catch (error) {
             console.error(error);
         }
@@ -45,30 +47,34 @@ export const Login = () => {
             <form onSubmit={handleSubmit}>
 
                 <div className="mb-3">
-                    <label className="form-label">
+                    <label htmlFor="email">
                         Email
                     </label>
 
                     <input
+                        id="email"
                         type="email"
                         autoComplete="email"
                         className="form-control"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        required
                     />
                 </div>
 
                 <div className="mb-3">
-                    <label className="form-label">
+                    <label htmlFor="password">
                         Contraseña
                     </label>
 
                     <input
+                        id="password"
                         type="password"
                         autoComplete="current-password"
                         className="form-control"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        required
                     />
                 </div>
 

@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 export const Private = () => {
 
     const [message, setMessage] = useState("");
+    const navigate = useNavigate();
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
     useEffect(() => {
+        const token = sessionStorage.getItem("token");
 
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+        // Solicita los datos protegidos al backend.
         const getPrivateData = async () => {
 
             try {
-
-                const backendUrl = import.meta.env.VITE_BACKEND_URL;
-                const token = sessionStorage.getItem("token");
-
-                console.log("Token:", token);
-                console.log("Authorization:", `Bearer ${token}`);
 
                 const response = await fetch(backendUrl + "/api/private", {
                     method: "GET",
@@ -26,12 +29,13 @@ export const Private = () => {
                 const data = await response.json();
 
                 if (!response.ok) {
-                    console.log(data.msg || data.message);
+                    sessionStorage.removeItem("token");
+                    navigate("/login");
                     return;
                 }
 
                 setMessage(data.message);
-
+                // Captura errores durante la petición al backend.
             } catch (error) {
                 console.error(error);
             }
@@ -40,7 +44,7 @@ export const Private = () => {
 
         getPrivateData();
 
-    }, []);
+    }, [navigate]);
 
     return (
         <div className="container mt-5">

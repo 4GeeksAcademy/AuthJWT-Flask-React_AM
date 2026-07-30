@@ -1,7 +1,7 @@
 """
 This module takes care of starting the API Server, Loading the DB and Adding the endpoints
 """
-from flask_jwt_extended import create_access_token
+from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from flask import Flask, request, jsonify, url_for, Blueprint
 from api.models import db, User
 from api.utils import generate_sitemap, APIException
@@ -75,8 +75,22 @@ def login():
             "message": "Invalid email or password"
         }), 401
 
-    access_token = create_access_token(identity=user.id)
+    access_token = create_access_token(identity=str(user.id))
 
     return jsonify({
         "token": access_token
+    }), 200
+
+
+@api.route('/private', methods=['GET'])
+@jwt_required()
+def private():
+
+    user_id = int(get_jwt_identity())
+
+    user = User.query.get(user_id)
+
+    return jsonify({
+        "message": f"Welcome {user.email}",
+        "user_id": user.id
     }), 200
